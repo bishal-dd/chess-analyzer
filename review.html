@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Game review</title>
+<style>
+:root{
+  --bg:#dfe5ea; --panel:#f8fafb; --line:#cbd4dc; --ink:#18232e; --soft:#536372;
+  --hover:#e8eef2; --on:#d3e0ea; --act:#1d5b87; --act-ink:#fff;
+  --light:#e7ecf0; --dark:#7892a8; --mark:rgba(70,190,205,.42); --yellow:#f5c518; --red:#d92f3a; --green:#1d9150;
+  --best:#1f7a55; --excellent:#3a8570; --good:#5a7383; --inaccuracy:#9a6b00; --mistake:#bb5110; --miss:#8a3fa0; --blunder:#bb2a35;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#141c24; --panel:#1d2832; --line:#33424f; --ink:#e8eef3; --soft:#9fb0be;
+  --hover:#273542; --on:#30465a; --act:#7fbce6; --act-ink:#0e1a24;
+  --light:#cfd9e1; --dark:#64809a;
+  --best:#5cc796; --excellent:#7cc4ac; --good:#a3b8c7; --inaccuracy:#e8b84a; --mistake:#f08c4e; --miss:#d394e6; --blunder:#f4737c;
+  color-scheme:dark;
+}}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+html{font-size:clamp(17px,1.15vw,23px)}
+body{background:var(--bg);color:var(--ink);font:1rem/1.45 "Ubuntu","Segoe UI",system-ui,sans-serif;min-height:100vh}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;border-radius:6px}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:2px solid var(--act);outline-offset:2px}
+main{--l:clamp(300px,23vw,460px);--r:clamp(310px,22vw,440px);--b:min(calc(100vh - 100px),calc(100vw - var(--l) - var(--r) - 92px));
+  display:grid;grid-template-columns:var(--l) auto var(--r);gap:14px;justify-content:center;padding:8px 12px;height:100vh}
+main.home{--l:0px;--r:clamp(360px,30vw,560px);grid-template-columns:auto var(--r)}main.home #card{display:none}
+#stage{display:grid;grid-template-columns:28px var(--b);grid-template-rows:38px var(--b) 38px;column-gap:8px;align-content:center;row-gap:3px}
+#card{background:var(--panel);border-radius:10px;padding:18px;align-self:start;max-height:100%;overflow:auto;margin-top:4px}
+#card .tag{display:flex;gap:8px;align-items:center;font-weight:600}
+#card .lead{color:var(--soft);margin-top:14px}
+#card .big{font-size:1.65rem;font-weight:700;line-height:1.2;margin-top:2px;color:var(--best);overflow-wrap:anywhere}
+#card h2{font-size:1.35rem;line-height:1.25}#card p{margin-top:10px}
+#card .jump{margin-top:14px;width:100%;background:var(--act);color:var(--act-ink);font-weight:600;padding:10px}
+.player{grid-column:2;display:flex;align-items:center;gap:8px;min-width:0}
+.player b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.player .rating{color:var(--soft)}
+.player .clock{margin-left:auto;font-variant-numeric:tabular-nums;background:var(--panel);padding:3px 10px;border-radius:6px}
+#bar{grid-column:1;grid-row:2;background:#2b3641;border-radius:4px;overflow:hidden;position:relative;border:1px solid var(--line)}
+#fill{position:absolute;left:0;right:0;bottom:0;height:50%;background:#fbfcfd;transition:height .25s}
+#bar.flip #fill{bottom:auto;top:0}
+#score{position:absolute;left:0;right:0;text-align:center;font-size:.66rem;font-weight:700}
+#board{grid-column:2;grid-row:2;position:relative;border-radius:4px;overflow:hidden;container-type:inline-size;user-select:none;
+  background:conic-gradient(var(--dark) 25%,var(--light) 0 50%,var(--dark) 0 75%,var(--light) 0) 0 0/25% 25%}
+#board>*{position:absolute;width:12.5%;height:12.5%}
+#board img{display:block}
+#board .hl{background:var(--mark)}
+#board .hl.yellow{background:#ffd21fd9}#board .hl.red{background:#ec3a44d9}#board .hl.green{background:#35b46fb0}
+#board .ghost{opacity:.4}
+.yellow-dot{background:var(--yellow)!important;color:#231b00!important}.red-dot{background:var(--red)!important;color:#fff!important}
+#card .why{border-radius:8px;padding:10px 12px;margin-top:12px;background:var(--hover);border-top:4px solid}
+#card .why.red{border-color:var(--red)}#card .why.yellow{border-color:var(--yellow)}#card .why.green{border-color:var(--green)}
+#card .why h3{font-size:1rem}#card .why p{margin-top:6px}
+#steps{margin:12px 0 0;padding-left:1.4em}#steps li{padding:3px 0}#steps li:last-child{font-weight:700}
+#board .co{z-index:2;font-size:2cqw;font-weight:700;padding:.4cqw .6cqw;color:var(--dark);pointer-events:none;filter:brightness(.72)}
+#board .co.d{color:var(--light);filter:none}
+#board .co.f{display:flex;align-items:flex-end;justify-content:flex-end}
+#board svg{width:100%;height:100%;inset:0;pointer-events:none}
+#board .badge{width:5cqw;height:5cqw;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:2.7cqw;box-shadow:0 1px 3px #0006}
+#panel{background:var(--panel);border-radius:10px;display:flex;flex-direction:column;overflow:hidden;min-height:0}
+#panel>section{display:flex;flex-direction:column;min-height:0;flex:1}
+.pad{padding:14px 16px}
+h1{font-size:1.35rem;line-height:1.25}
+form{display:flex;gap:8px;margin-top:12px}
+input{flex:1;min-width:0;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
+.go{background:var(--act);color:var(--act-ink);font-weight:600;padding:8px 14px}
+#list{overflow:auto;flex:1;border-top:1px solid var(--line)}
+.game{display:grid;grid-template-columns:3.2rem 1fr auto;gap:2px 10px;width:100%;text-align:left;padding:10px 16px;border-radius:0;border-bottom:1px solid var(--line)}
+.game:hover,.icon:hover:not(:disabled){background:var(--hover)}
+.game:focus-visible{outline-offset:-2px}
+.game .o{font-weight:700}.won{color:var(--best)}.lost{color:var(--blunder)}.drew{color:var(--soft)}
+.game .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.game small,.dim{color:var(--soft);font-size:.85rem}
+#msg{padding:16px;color:var(--soft)}#msg.err{color:var(--blunder)}
+#more{padding:12px;width:100%;color:var(--act);font-weight:600}
+.head{display:flex;gap:8px;align-items:flex-start;padding:12px 16px 8px}
+.icon{padding:7px 8px;min-width:36px;font-size:1.05rem;line-height:1.3}
+#open{overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-size:.88rem;color:var(--soft)}
+#prog{height:3px;background:var(--line)}#prog i{display:block;height:100%;width:0;background:var(--act);transition:width .2s}
+.dot{display:inline-grid;place-items:center;min-width:1.6rem;height:1.6rem;border-radius:50%;color:#fff;font-size:.85rem;font-weight:700;flex:none;font-style:normal}
+@media (prefers-color-scheme:dark){.dot,#board .badge{color:#101820}}
+#line{display:flex;flex-wrap:wrap;gap:2px;margin:12px -6px 0;align-items:center}
+.ln{padding:2px 6px;font-weight:600;color:var(--act)}.ln:hover,.ln.on{background:var(--on)}
+#graph{display:block;width:calc(100% - 32px);height:clamp(54px,9vh,90px);margin:12px 16px 0;border-radius:4px;background:#2b3641;cursor:pointer;flex:none}
+#sum{width:calc(100% - 32px);margin:10px 16px;border-collapse:collapse;font-variant-numeric:tabular-nums}
+#sum th{font-weight:600;text-align:center;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#sum td{text-align:center;padding:1px 0}#sum td:nth-child(2){color:var(--soft);font-size:.88rem}
+#sum .acc td{font-weight:700;font-size:1.5rem;line-height:1.3}#sum .acc td:nth-child(2){font-weight:400}
+#counts{display:flex;flex-wrap:wrap;gap:2px 16px;padding:0 16px 10px;font-weight:600}
+#slips{overflow:auto;flex:1;min-height:90px;border-top:1px solid var(--line)}
+.slip{display:grid;grid-template-columns:auto 1fr;gap:0 12px;width:100%;align-items:center;text-align:left;padding:10px 16px;border-radius:0;border-bottom:1px solid var(--line)}
+.slip:hover{background:var(--hover)}.slip.on{background:var(--on)}.slip:focus-visible{outline-offset:-2px}
+.slip .dot{grid-row:1/3}.slip b{color:var(--best);font-weight:600}
+#slips>p{padding:16px;color:var(--soft)}
+nav{display:flex;gap:4px;padding:8px 12px;border-top:1px solid var(--line)}
+nav .icon{flex:1}nav #next{flex:2.4;color:var(--act);font-weight:600;font-size:.95rem}
+@media (max-width:1050px){
+  main,main.home{--b:min(calc(100vw - 60px),760px);grid-template-columns:minmax(0,1fr);height:auto;padding:12px}
+  #stage{justify-content:center}#card{align-self:auto;min-height:15rem;max-height:none}#list,#slips{max-height:60vh}
+}
+@media (min-width:1051px) and (max-height:760px){#graph{height:46px;margin-top:8px}#sum{margin:4px 16px}#sum .acc td{font-size:1.25rem}.slip{padding:7px 16px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main class="home">
+  <aside id="card" aria-live="polite"></aside>
+  <div id="stage">
+    <div class="player" id="top"></div>
+    <div id="bar"><div id="fill"></div><div id="score"></div></div>
+    <div id="board" aria-label="Chess board"></div>
+    <div class="player" id="bottom"></div>
+  </div>
+  <div id="panel">
+    <section id="home">
+      <div class="pad"><h1>Pick a game to review</h1>
+        <form id="find"><input id="user" aria-label="chess.com username" placeholder="chess.com username" autocomplete="off" spellcheck="false"><button class="go">Load games</button></form></div>
+      <div id="list"><div id="msg">Enter your username to see your recent games.</div><div id="rows"></div><button id="more" hidden>Load 20 more</button></div>
+    </section>
+    <section id="rev" hidden>
+      <div class="head"><button class="icon" id="back" aria-label="Back to games" title="Back to games">←</button>
+        <div><h1 id="title"></h1><div id="open"></div></div></div>
+      <div id="prog"><i></i></div>
+      <svg id="graph" viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="Winning chances over the game"></svg>
+      <table id="sum"></table>
+      <div id="counts"></div>
+      <div id="slips"></div>
+      <nav><button class="icon" data-go="start" title="Start (Home)" aria-label="Start">⏮</button><button class="icon" data-go="prev" title="Previous (←)" aria-label="Previous move">◀</button>
+        <button class="icon" data-go="next" title="Next (→)" aria-label="Next move">▶</button><button class="icon" data-go="end" title="End (End)" aria-label="End">⏭</button>
+        <button class="icon" data-go="flip" title="Flip board (F)" aria-label="Flip board">⇅</button><button class="icon" id="next" data-go="slip" title="N">Next mistake</button></nav>
+    </section>
+  </div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const LABELS = {best:["Best","★"],excellent:["Excellent","✓"],good:["Good","·"],inaccuracy:["Inaccuracy","?!"],mistake:["Mistake","?"],miss:["Miss","×"],blunder:["Blunder","??"]};
+const BAD = ["inaccuracy","mistake","miss","blunder"];
+const NAMES = {p:"pawn",n:"knight",b:"bishop",r:"rook",q:"queen",k:"king"};
+const START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR";
+const SVG = "http://www.w3.org/2000/svg";
+let pieces = {}, game = null, evals = [], acc = null, ply = 0, preview = null, flip = false, count = 20, job = null;
+
+function el(tag, cls, text){ const e = document.createElement(tag); if(cls) e.className = cls; if(text != null) e.textContent = text; return e; }
+function shape(tag, attrs, parent){ const e = document.createElementNS(SVG, tag); for(const k in attrs) e.setAttribute(k, attrs[k]); parent.append(e); return e; }
+const color = l => `var(--${l})`;
+function xy(sq){ const f = sq.charCodeAt(0) - 97, r = 8 - +sq[1]; return flip ? [7 - f, 7 - r] : [f, r]; }
+function place(e, x, y){ e.style.left = x * 12.5 + "%"; e.style.top = y * 12.5 + "%"; }
+
+/* ---------- board ---------- */
+function drawBoard(slide){
+  const board = $("board"); board.textContent = "";
+  const move = ply ? game.moves[ply - 1] : null;
+  const ev = evals[ply], before = evals[ply - 1];
+  let fen = game ? (move ? move.fen : game.start) : START, last = move && move.uci;
+  if(preview != null){ const s = before.line[preview]; fen = s.fen; last = s.uci; }
+  const paint = preview != null ? " green" : ply && ev && ev.grade ? " " + tone(ply) : "";
+  if(last) for(const sq of [last.slice(0,2), last.slice(2,4)]){ const h = el("div","hl" + paint); place(h, ...xy(sq)); board.append(h); }
+  for(let i = 0; i < 8; i++){
+    const r = el("div","co" + (i % 2 ? " d" : ""), flip ? i + 1 : 8 - i); place(r, 0, i); board.append(r);
+    const f = el("div","co f" + (i % 2 ? "" : " d"), "abcdefgh"[flip ? 7 - i : i]); place(f, i, 7); board.append(f);
+  }
+  fen.split("/").forEach((row, y) => { let x = 0;
+    for(const c of row){ if(+c){ x += +c; continue; }
+      const sq = "abcdefgh"[x] + (8 - y), img = el("img"); img.src = pieces[c]; img.alt = ""; img.draggable = false;
+      place(img, ...xy(sq)); board.append(img);
+      if(slide && last && sq === last.slice(2,4) && !matchMedia("(prefers-reduced-motion:reduce)").matches){
+        const a = xy(last.slice(0,2)), b = xy(sq); img.style.zIndex = 1;
+        img.animate([{transform:`translate(${(a[0]-b[0])*100}%,${(a[1]-b[1])*100}%)`},{transform:"none"}], {duration:140, easing:"ease-out"});
+      }
+      x++; } });
+  if(preview == null && move && ev && ev.grade){
+    const label = ev.grade.label;
+    const show = advice(ply);
+    if(show){ arrow(show.uci);
+      // the piece may have just left the arrow's starting square, so show where it stood
+      const from = show.uci.slice(0,2), was = pieceAt(show.fen, from);
+      if(was && !pieceAt(fen, from)){ const g = el("img","ghost"); g.src = pieces[was]; g.alt = ""; place(g, ...xy(from)); board.append(g); } }
+    const [x, y] = xy(move.uci.slice(2,4)), b = el("div","badge", LABELS[label][1]);
+    b.style.background = color(label); if(tone(ply)) b.classList.add(tone(ply) + "-dot"); b.style.zIndex = 3;
+    b.style.left = Math.min(x * 12.5 + 9.2, 95) + "%"; b.style.top = Math.max(y * 12.5 - 1.6, 0) + "%"; board.append(b);
+  }
+  // evaluation bar
+  const e = ev || evals.findLast(Boolean), win = e ? e.win : 50, s = $("score");
+  $("bar").classList.toggle("flip", flip); $("fill").style.height = win + "%";
+  s.textContent = e ? e.text.replace(/^[+-]/, "") : "";
+  const low = (win >= 50) !== flip; s.style.top = low ? "auto" : "3px"; s.style.bottom = low ? "3px" : "auto"; s.style.color = win >= 50 ? "#18232e" : "#f4f7f9";
+  players();
+}
+function arrow(uci){
+  const svg = shape("svg", {viewBox:"0 0 8 8"}, $("board")); svg.style.zIndex = 2;
+  const [a, b] = [xy(uci.slice(0,2)), xy(uci.slice(2,4))].map(p => p.map(v => v + .5));
+  const dx = b[0]-a[0], dy = b[1]-a[1], n = Math.hypot(dx, dy), ux = dx/n, uy = dy/n, h = .44, w = .3;
+  const tip = [b[0]-ux*.08, b[1]-uy*.08], base = [tip[0]-ux*h, tip[1]-uy*h];
+  const g = shape("g", {opacity:.9, style:"fill:#1d9150;stroke:#1d9150"}, svg);
+  shape("line", {x1:a[0]+ux*.25, y1:a[1]+uy*.25, x2:base[0], y2:base[1], "stroke-width":.2}, g);
+  shape("polygon", {points:[tip,[base[0]-uy*w,base[1]+ux*w],[base[0]+uy*w,base[1]-ux*w]].map(p=>p.join()).join(" "), "stroke-width":0}, g);
+}
+function clockAt(white){
+  for(let i = ply; i > 0; i--){ const m = game.moves[i-1]; if(m.white === white && m.clock != null) return m.clock; }
+  return null;
+}
+function players(){
+  for(const [id, white] of [["top", flip], ["bottom", !flip]]){
+    const box = $(id); box.textContent = ""; if(!game) continue;
+    const p = game.info[white ? "white" : "black"], t = clockAt(white);
+    box.append(el("b", "", p.name), el("span", "rating", p.rating || ""));
+    if(t != null){ const s = Math.floor(t), h = Math.floor(s/3600), m = Math.floor(s%3600/60);
+      box.append(el("span", "clock", (h ? h + ":" + String(m).padStart(2,"0") : m) + ":" + String(s%60).padStart(2,"0"))); }
+  }
+}
+
+/* ---------- review panel ---------- */
+function pieceAt(fen, sq){ let x = 0; const col = sq.charCodeAt(0) - 97;
+  for(const c of fen.split("/")[8 - +sq[1]]){ if(+c) x += +c; else if(x++ === col) return c; if(x > col) return null; } return null; }
+const fenAt = p => p ? game.moves[p-1].fen : game.start;
+const isMine = i => game.moves[i-1].white === (game.info.me === "white");
+const mySlips = () => evals.map((e, i) => i).filter(i => evals[i] && evals[i].grade && BAD.includes(evals[i].grade.label) && isMine(i));
+const chance = i => Math.round(game.info.me === "white" ? evals[i].win : 100 - evals[i].win);
+const a = l => (l === "inaccuracy" ? "an " : "a ") + l;
+// red = blunder or the move that lost the game, yellow = any other wrong move
+function losing(i){
+  const v = k => game.moves[i-1].white ? evals[k].win : 100 - evals[k].win, was = v(i-1), now = v(i);
+  return evals[i].grade.label === "blunder" || (was >= 35 && now <= 20) || (was > 5 && now === 0);
+}
+const tone = i => { const g = evals[i] && evals[i].grade; return g && BAD.includes(g.label) ? (losing(i) ? "red" : "yellow") : ""; };
+const dot = i => { const l = evals[i].grade.label, d = el("i","dot",LABELS[l][1]); d.style.background = color(l); if(tone(i)) d.classList.add(tone(i) + "-dot"); return d; };
+// what the green arrow shows: your better move, or how to punish an opponent's mistake
+function advice(i){
+  const g = evals[i].grade, mine = isMine(i), k = mine ? i - 1 : i, s = evals[k].line[0];
+  if(!s || g.label === "best" || (mine ? g.drop < 3 && !BAD.includes(g.label) : !BAD.includes(g.label))) return null;
+  return {uci:s.uci, san:s.san, fen:fenAt(k)};
+}
+// A move in plain words. form: "do" (take...), "did" (took...), "ing" (taking...)
+function words(fen, uci, san, whose, form = "do"){
+  const v = {do:["take","move","castle","push","turn"],did:["took","moved","castled","pushed","turned"],ing:["taking","moving","castling","pushing","turning"]}[form];
+  const other = whose === "your" ? "their" : "your", from = uci.slice(0,2), to = uci.slice(2,4), mover = NAMES[(pieceAt(fen, from) || "p").toLowerCase()];
+  const hit = pieceAt(fen, to) ? takes(fen, uci) : mover === "pawn" && from[0] !== to[0] ? "pawn" : null;
+  let s;
+  if(san.startsWith("O-O")) s = `${v[2]} on the ${san.startsWith("O-O-O") ? "queen" : "king"}'s side (${whose} king moves two squares and the rook jumps over it)`;
+  else if(hit) s = `${v[0]} ${other} ${hit} with ${whose} ${mover}`;
+  else s = `${uci[4] ? v[3] : v[1]} ${whose} ${mover}${uci[4] ? " to the last row" : ""}`;
+  if(uci[4]) s += ` and ${v[4]} it into a ${NAMES[uci[4]]}`;
+  return s + (san.endsWith("#") ? " for checkmate" : san.endsWith("+") ? ", giving check" : "");
+}
+const cap = s => s[0].toUpperCase() + s.slice(1);
+const played = i => words(fenAt(i-1), game.moves[i-1].uci, game.moves[i-1].san, isMine(i) ? "your" : "their", "did");
+const better = (i, form) => words(fenAt(i-1), evals[i-1].line[0].uci, evals[i-1].line[0].san, "your", form);
+let timer = 0;
+function stopShow(){ clearInterval(timer); timer = 0; }
+function playLine(){
+  stopShow(); const last = Math.min(5, evals[ply-1].line.length) - 1; preview = 0; drawBoard(true); say();
+  timer = setInterval(() => { if(preview == null || preview >= last) return stopShow(); preview++; drawBoard(true); say(); }, 1500);
+}
+function takes(fen, uci){ const c = pieceAt(fen, uci.slice(2,4)); return c && NAMES[c.toLowerCase()]; }
+
+function say(){
+  const box = $("card"); box.textContent = "";
+  if(!ply) return story(box);
+  const m = game.moves[ply-1], ev = evals[ply], before = evals[ply-1], mine = isMine(ply), did = `${mine ? "You" : "They"} ${played(ply)}`;
+  if(!ev || !ev.grade){ box.append(el("h2","",did), el("p","dim","Stockfish hasn't reached this move yet.")); return; }
+  const {label} = ev.grade, bad = BAD.includes(label), tag = el("div","tag"), tip = advice(ply);
+  tag.append(dot(ply), bad ? (losing(ply) && label !== "blunder" ? "Losing move" : LABELS[label][0]) : label === "best" ? "Best move" : `${LABELS[label][0]} move`);
+  box.append(tag, el("p","",did + "."));
+  if(tip){
+    box.append(el("div","lead", !mine ? "Your chance. Follow the green arrow:" : bad ? "You should have followed the green arrow:" : "Slightly better, the green arrow:"),
+      el("div","big",cap(words(tip.fen, tip.uci, tip.san, "your")) + "."));
+  }
+  if(mine && tip){ const b = el("button","jump", preview == null ? "Show me on the board" : "Back to my move");
+    b.onclick = () => { if(preview == null) playLine(); else go(ply); }; box.append(b); }
+  if(tip && ev.why && preview == null){
+    const part = (cls, title, items) => { const d = el("div","why " + cls); d.append(el("h3","",title)); for(const t of items) d.append(el("p","",t)); box.append(d); };
+    part(tone(ply) || "yellow", bad ? "Why it's wrong" : "What it gives up", ev.why.wrong);
+    part("green", mine ? "Why the green move is better" : "Why the green move is good", ev.why.right);
+  }
+  if(preview == null){
+    const was = chance(ply-1), now = chance(ply);
+    box.append(el("p","dim", Math.abs(was-now) < 2 ? `Your winning chances: ${now}%.` : `Your winning chances went from ${was}% to ${now}%.`));
+  } else {
+    const list = el("ol"); list.id = "steps";
+    before.line.slice(0, preview + 1).forEach((s, k) => { const you = k % 2 === 0;
+      list.append(el("li","",`${you ? "You" : "They"} ${words(k ? before.line[k-1].fen : fenAt(ply-1), s.uci, s.san, you ? "your" : "their")}.`)); });
+    box.append(list);
+  }
+}
+function phase(i){
+  const big = (fenAt(i-1).match(/[nbrq]/gi) || []).length;
+  return big <= 6 ? "endgame" : game.moves[i-1].number <= 12 ? "opening" : "middlegame";
+}
+// The whole game in a few sentences, shown at the starting position
+function story(box){
+  if(!acc){ box.append(el("h2","","Analyzing your game"), el("p","dim","Your mistakes appear on the right as Stockfish finds them.")); return; }
+  const slips = mySlips(); box.append(el("h2","","Where you went wrong"));
+  if(!slips.length){ box.append(el("p","", "No clear mistakes. None of your moves cost you 10% or more of your winning chances."));
+    const mine = game.moves.map((_, k) => k + 1).filter(isMine), w = mine.reduce((x, y) => evals[y].grade.drop > evals[x].grade.drop ? y : x, mine[0]);
+    if(w && evals[w].grade.drop >= 3 && game.info.outcome !== "won"){ const m = game.moves[w-1];
+      box.append(el("p","",`You lost ground in small steps instead. The biggest was move ${m.number}, when you ${played(w)} and went from ${chance(w-1)}% to ${chance(w)}%. It was better to ${better(w)}.`));
+      const b = el("button","jump","Show that move"); b.onclick = () => go(w); box.append(b); }
+    return; }
+  const drop = i => evals[i].grade.drop, worst = slips.reduce((x, y) => drop(y) > drop(x) ? y : x), m = game.moves[worst-1], was = chance(worst-1);
+  const state = was >= 70 ? "You were winning" : was >= 55 ? "You were better" : was >= 45 ? "The game was even" : "You were already worse";
+  box.append(el("p","",`Your costliest moment was move ${m.number}, when you ${played(worst)}. ${state} at ${was}%, and it left you at ${chance(worst)}%. You should have chosen to ${better(worst)}.`));
+  const lost = {}; let all = 0; game.moves.forEach((_, k) => { const i = k + 1; if(isMine(i)){ const p = phase(i); lost[p] = (lost[p] || 0) + drop(i); all += drop(i); } });
+  const top = Object.keys(lost).reduce((x, y) => lost[y] > lost[x] ? y : x);
+  if(all) box.append(el("p","",lost[top] / all > .95 ? `Nearly everything you gave away was in the ${top}.` : `The ${top} hurt you most: ${Math.round(lost[top] / all * 100)}% of what you gave away came there.`));
+  const peak = game.moves.reduce((p, _, k) => chance(k+1) > chance(p) ? k+1 : p, 0);
+  if(game.info.outcome !== "won" && chance(peak) >= 70 && peak) box.append(el("p","",`You had a winning position, up to ${chance(peak)}% on move ${game.moves[peak-1].number}.`));
+  const b = el("button","jump","Show my costliest move"); b.onclick = () => go(worst); box.append(b);
+}
+function graph(){
+  const g = $("graph"), n = Math.max(1, game.moves.length); g.textContent = "";
+  const pts = evals.map((e, i) => e && [i / n * 100, 100 - e.win]).filter(Boolean);
+  if(pts.length) shape("path", {d:`M0,100 ${pts.map(p => "L" + p.map(v => v.toFixed(2)).join()).join(" ")} L${pts.at(-1)[0]},100Z`, fill:"#eef2f5"}, g);
+  shape("line", {x1:0,x2:100,y1:50,y2:50,stroke:"#8296a6","stroke-width":1,"vector-effect":"non-scaling-stroke"}, g);
+  evals.forEach((e, i) => { if(e && e.grade && BAD.slice(1).includes(e.grade.label) && isMine(i)){ const x = i/n*100, y = Math.min(95, Math.max(5, 100-e.win));
+    shape("line", {x1:x,x2:x,y1:y,y2:y+.01,stroke:losing(i) ? "#e23743" : "#f0b400","stroke-width":8,"stroke-linecap":"round","vector-effect":"non-scaling-stroke"}, g); } });
+  const x = ply/n*100; shape("line", {x1:x,x2:x,y1:0,y2:100,stroke:"#2f8fce","stroke-width":2,"vector-effect":"non-scaling-stroke"}, g);
+}
+function summary(){
+  const t = $("sum"), i = game.info; t.textContent = "";
+  const me = i.me, foe = me === "white" ? "black" : "white", v = (o, k) => acc ? acc[o][k] ?? "–" : "…";
+  const row = (cls, x, mid, y, th) => { const r = el("tr", cls); for(const c of [x, mid, y]) r.append(el(th ? "th" : "td", "", c)); t.append(r); return r; };
+  row("", "You", "", "Opponent", true);
+  row("acc", v("rating", me), "Played like", v("rating", foe)).title = "Rough estimate from how much each move lost, pulled toward your real rating";
+  row("", i[me].rating ?? "–", "Actual rating", i[foe].rating ?? "–");
+  row("acc", v("accuracy", me), "Accuracy", v("accuracy", foe));
+  const slips = mySlips(), c = $("counts"), list = $("slips"); c.textContent = ""; list.textContent = "";
+  for(const [l, many] of [["blunder","blunders"],["mistake","mistakes"],["miss","misses"],["inaccuracy","inaccuracies"]]){
+    const n = slips.filter(k => evals[k].grade.label === l).length, s = el("span","",`${n} ${n === 1 ? l : many}`); s.style.color = n ? color(l === "blunder" ? l : "inaccuracy") : "var(--soft)"; c.append(s); }
+  for(const k of slips){ const m = game.moves[k-1], b = el("button","slip" + (k === ply ? " on" : "")), fix = el("b","","Better: " + better(k));
+    b.dataset.ply = k; b.append(dot(k), el("span","",`Move ${m.number}: you ${played(k)}`), fix); b.onclick = () => go(k); list.append(b); }
+  if(!slips.length) list.append(el("p","", acc ? "No clear mistakes in this game." : "No mistakes found so far."));
+}
+function go(p){
+  if(!game) return; p = Math.max(0, Math.min(game.moves.length, p)); const step = p === ply + 1; ply = p; preview = null; stopShow();
+  for(const b of $("slips").querySelectorAll(".slip")){ const on = +b.dataset.ply === ply; b.classList.toggle("on", on); if(on) b.scrollIntoView({block:"nearest"}); }
+  drawBoard(step); say(); graph();
+}
+function slip(){ const s = mySlips(); if(s.length) go(s.find(i => i > ply) ?? s[0]); }
+
+async function openGame(id){
+  if(job) job.abort(); job = new AbortController(); const mineJob = job;
+  try{
+    const res = await fetch("/api/review?id=" + id, {signal:job.signal});
+    if(!res.ok) throw new Error((await res.json()).error);
+    const reader = res.body.getReader(), dec = new TextDecoder(); let buf = "", ended = false;
+    for(;;){
+      const {done, value} = await reader.read(); if(done) break;
+      buf += dec.decode(value, {stream:true}); const lines = buf.split("\n"); buf = lines.pop();
+      let fresh = false, here = false;
+      for(const s of lines){ const ev = JSON.parse(s); if(mineJob !== job) return;
+        if(ev.type === "game"){ game = ev; evals = []; acc = null; ply = 0; preview = null; flip = ev.info.me === "black";
+          $("home").hidden = true; $("rev").hidden = false; document.querySelector("main").className = ""; $("title").textContent = `You ${ev.info.outcome} as ${ev.info.me}`;
+          $("open").textContent = ev.opening || ev.termination; summary(); $("prog").style.visibility = ""; $("prog").firstChild.style.width = 0; go(0); }
+        else if(ev.type === "eval"){ evals[ev.ply] = ev; fresh = true; if(ev.ply === ply) here = true; $("prog").firstChild.style.width = ev.ply / Math.max(1, game.moves.length) * 100 + "%"; }
+        else { acc = ev; ended = fresh = true; if(!ply) here = true; $("prog").style.visibility = "hidden"; }
+      }
+      if(fresh){ summary(); graph(); $("next").disabled = !mySlips().length; }
+      if(here && preview == null){ drawBoard(); say(); }
+    }
+    if(!ended) throw new Error("The analysis stopped early. Check the terminal, then open the game again.");
+  }catch(e){ if(e.name === "AbortError" || mineJob !== job) return; showHome(); message(e instanceof TypeError ? "Lost contact with the server. Is server.py still running?" : e.message, true); }
+}
+function showHome(){ stopShow(); if(job){ job.abort(); job = null; } $("rev").hidden = true; $("home").hidden = false; document.querySelector("main").className = "home"; }
+
+/* ---------- game list ---------- */
+function message(text, err){ $("msg").textContent = text; $("msg").className = err ? "err" : ""; $("msg").hidden = !text; }
+async function load(){
+  const user = $("user").value.trim(); if(!user) return $("user").focus();
+  message("Loading games from chess.com…"); $("more").disabled = true;
+  try{
+    const res = await fetch(`/api/games?user=${encodeURIComponent(user)}&count=${count}`), data = await res.json();
+    if(!res.ok) throw new Error(data.error);
+    try{ localStorage.setItem("user", user); }catch{}
+    $("rows").textContent = "";
+    for(const g of data.games){
+      const b = el("button","game"), foe = g[g.me === "white" ? "black" : "white"], day = new Date(g.end_time * 1000);
+      b.append(el("span","o " + g.outcome, {won:"Won",lost:"Lost",drew:"Draw"}[g.outcome]), el("span","n",`${foe.name} (${foe.rating ?? "?"})`),
+        el("small","",day.toLocaleDateString(undefined,{day:"numeric",month:"short"})), el("span"), el("small","",`${g.time_class}, you played ${g.me}`));
+      b.onclick = () => openGame(g.id); $("rows").append(b); }
+    message(data.games.length ? "" : "No standard games found for this player."); $("more").hidden = data.games.length < count;
+  }catch(e){ message(e instanceof TypeError ? "Lost contact with the server. Is server.py still running?" : e.message, true); }
+  $("more").disabled = false;
+}
+$("find").onsubmit = e => { e.preventDefault(); count = 20; $("rows").textContent = ""; $("more").hidden = true; load(); };
+$("more").onclick = () => { count += 20; load(); };
+$("back").onclick = showHome;
+const act = {start:()=>go(0),prev:()=>preview != null ? go(ply) : go(ply-1),next:()=>go(ply+1),end:()=>go(game.moves.length),flip:()=>{flip=!flip;drawBoard();},slip};
+document.querySelector("nav").onclick = e => { const b = e.target.closest("[data-go]"); if(b) act[b.dataset.go](); };
+$("graph").onclick = e => { const r = $("graph").getBoundingClientRect(); go(Math.round((e.clientX - r.left) / r.width * game.moves.length)); };
+addEventListener("keydown", e => { if(e.target.tagName === "INPUT" || $("rev").hidden || e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = {ArrowLeft:"prev",ArrowRight:"next",Home:"start",End:"end",f:"flip",n:"slip"}[e.key]; if(k){ e.preventDefault(); act[k](); } });
+
+(async () => {
+  const s = await (await fetch("/api/setup")).json();
+  for(const k in s.pieces) pieces[k] = "data:image/svg+xml," + encodeURIComponent(s.pieces[k]);
+  drawBoard(); let saved = ""; try{ saved = localStorage.getItem("user") || ""; }catch{}
+  $("user").value = s.username || saved; if($("user").value) load();
+})();
+</script>
+</body>
+</html>
